@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Figure 3.1: Geographic Distribution of 56 Included Studies</title>
+  <style>
+    :root {
+      --color-text-primary: #0f172a;
+      --color-text-secondary: #475569;
+      --color-background-primary: #ffffff;
+      --color-border-secondary: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-text-primary: #f8fafc;
+        --color-text-secondary: #cbd5e1;
+        --color-background-primary: #0f172a;
+        --color-border-secondary: #334155;
+      }
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--color-background-primary);
+    }
+  </style>
+</head>
+<body>
+
+<div style="
+    font-family:system-ui,sans-serif;
+    width:100vw;
+    height:100vh;
+    padding:24px;
+    margin:0;
+    box-sizing:border-box;
+    background:var(--color-background-primary);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    ">
+
+<div style="font-size:24px; font-weight:600; color:var(--color-text-primary); margin-bottom:4px; padding:0 4px;">
+  Figure 3.1: Geographic Distribution of 56 Included Studies
+</div>
+<div style="font-size:16px; color:var(--color-text-secondary); margin-bottom:8px; padding:0 4px;">
+  Bubble size ∝ study count · Hover for details · 24 countries across 5 continents
+</div>
+
+<div style="width:100%; position:relative;">
+  <svg id="mymap" width="100%" height="88vh" viewBox="0 0 1400 850" preserveAspectRatio="xMidYMid meet"></svg>
+</div>
+
+<div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:8px; font-size:16px; color:var(--color-text-secondary); padding:0 4px;">
+  <div style="display:flex;align-items:center;gap:6px;">
+    <span>Low</span>
+    <div style="width:120px;height:9px;border-radius:3px;background:linear-gradient(to right,#eaf3de,#c0dd97,#97c459,#639922,#3B6D11);"></div>
+    <span>High</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:4px;">
+    <svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="rgba(255,255,255,0.2)" stroke="#888" stroke-width="1" stroke-dasharray="2,1"/></svg>
+    Bubble = no. of studies
+  </div>
+  <div style="display:flex;align-items:center;gap:4px;">
+    <div style="width:10px;height:10px;border-radius:2px;background:#e2e8f0;border:0.5px solid #94a3b8;"></div>
+    No studies
+  </div>
+</div>
+
+<div id="tt" style="display:none;position:fixed;background:var(--color-background-primary);border:1px solid var(--color-border-secondary);border-radius:8px;padding:8px 12px;font-size:12px;pointer-events:none;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,0.15);"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const DATA = {
+  "288": { name:"Ghana",        studies:8, cont:"Africa",        papers:"P1,P4,P5,P10,P18,P23,P39,P74" },
+  "231": { name:"Ethiopia",     studies:8, cont:"Africa",        papers:"P21,P24,P33,P34,P41,P52,P53,P67" },
+  "710": { name:"South Africa", studies:6, cont:"Africa",        papers:"P9,P14,P20,P30,P43,P46", note:"P46 (Makungo & Nkuna, 2023) = Limpopo, stakeholder prioritisation only" },
+  "404": { name:"Kenya",        studies:4, cont:"Africa",        papers:"P7,P11,P42,P47" },
+  "834": { name:"Tanzania",     studies:2, cont:"Africa",        papers:"P8,P65" },
+  "716": { name:"Zimbabwe",     studies:2, cont:"Africa",        papers:"P71,P76" },
+  "686": { name:"Senegal",      studies:1, cont:"Africa",        papers:"P25" },
+  "504": { name:"Morocco",      studies:1, cont:"Africa",        papers:"P61" },
+  "854": { name:"Burkina Faso", studies:1, cont:"Africa",        papers:"P70" },
+  "450": { name:"Madagascar",   studies:1, cont:"Africa",        papers:"P73" },
+  "156": { name:"China",        studies:2, cont:"Asia",          papers:"P3,P36" },
+  "704": { name:"Vietnam",      studies:2, cont:"Asia",          papers:"P17,P44" },
+  "50":  { name:"Bangladesh",   studies:2, cont:"Asia",          papers:"P28,P58" },
+  "586": { name:"Pakistan",     studies:1, cont:"Asia",          papers:"P15" },
+  "364": { name:"Iran",         studies:1, cont:"Asia",          papers:"P35" },
+  "356": { name:"India",        studies:1, cont:"Asia",          papers:"P48" },
+  "360": { name:"Indonesia",    studies:1, cont:"Asia",          papers:"P60" },
+  "250": { name:"France",       studies:1, cont:"Europe",        papers:"P2" },
+  "320": { name:"Guatemala",    studies:1, cont:"Latin America", papers:"P6" },
+  "76":  { name:"Brazil",       studies:1, cont:"Latin America", papers:"P13" },
+  "32":  { name:"Argentina",    studies:1, cont:"Latin America", papers:"P66" },
+};
+
+const isDark = window.matchMedia('(prefers-color-scheme:dark)').matches;
+const noStudyColor = isDark ? '#2a2a28' : '#e8e6de';
+const borderColor  = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(60,60,60,0.22)';
+const heatColors   = isDark
+  ? ["#3f5f34","#587c49","#71995f","#8bb774","#a7d58e"]
+  : ["#dcefcf","#bddfa3","#9fcd7a","#7eb356","#5d9440"];
+
+const colorScale = d3.scaleQuantize([1,9], heatColors);
+const W=1400, H=850;
+const svg = d3.select('#mymap');
+const projection = d3.geoNaturalEarth1().scale(380).translate([W/2-18, H/2+88]);
+const path = d3.geoPath(projection);
+
+svg.append('path')
+  .datum(d3.geoGraticule()())
+  .attr('d', path)
+  .attr('stroke', isDark?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.05)')
+  .attr('fill','none').attr('stroke-width',0.4);
+
+const tt = document.getElementById('tt');
+
+d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(world => {
+  const features = topojson.feature(world, world.objects.countries).features;
+
+  svg.selectAll('path.c')
+    .data(features).join('path').attr('class','c')
+    .attr('d', path)
+    .attr('fill', d => { const e=DATA[String(d.id)]; return e ? colorScale(e.studies) : noStudyColor; })
+    .attr('stroke', borderColor).attr('stroke-width',0.5)
+    .on('mousemove', function(evt,d) {
+      const e = DATA[String(d.id)];
+      if (!e) return;
+      tt.style.display='block';
+      tt.style.left=(evt.clientX+14)+'px';
+      tt.style.top=(evt.clientY-38)+'px';
+      tt.innerHTML=`<strong style="color:var(--color-text-primary)">${e.name}</strong> <span style="color:var(--color-text-secondary)">(${e.cont})</span><br>
+        <b>${e.studies}</b> ${e.studies===1?'study':'studies'} , <span style="font-size:10px;color:var(--color-text-secondary)">${e.papers}</span>
+        ${e.note?`<br><span style="font-size:10px;color:#f43f5e">${e.note}</span>`:''}`;
+    })
+    .on('mouseleave',()=>tt.style.display='none');
+
+  svg.append('path')
+    .datum(topojson.mesh(world,world.objects.countries,(a,b)=>a!==b))
+    .attr('d',path).attr('fill','none')
+    .attr('stroke',borderColor).attr('stroke-width',0.4);
+
+  // Bubbles + labels
+  Object.entries(DATA).forEach(([id,e]) => {
+    const feat = features.find(f=>String(f.id)===id);
+    if (!feat) return;
+    const [cx,cy] = path.centroid(feat);
+    if (isNaN(cx)||isNaN(cy)) return;
+    const r = Math.sqrt(e.studies)*11.5;
+    svg.append('circle')
+      .attr('cx',cx).attr('cy',cy).attr('r',r)
+      .attr('fill',isDark?'rgba(255,255,255,0.12)':'rgba(0,0,0,0.08)')
+      .attr('stroke',isDark?'rgba(255,255,255,0.55)':'rgba(0,0,0,0.4)')
+      .attr('stroke-width',1.1).attr('pointer-events','none');
+    svg.append('text')
+      .attr('x',cx).attr('y',cy+4.5)
+      .attr('text-anchor','middle')
+      .attr('font-size',r>10?"15px":"12px").attr('font-weight','800')
+      .attr('fill', isDark ? '#ffffff' : '#111111')
+      .attr('pointer-events','none')
+      .text(e.studies);
+  });
+
+  // South Africa annotation
+  const saFeat = features.find(f=>String(f.id)==='710');
+  if (saFeat) {
+    const [cx,cy] = path.centroid(saFeat);
+    const ax=cx+52, ay=cy-52;
+    svg.append('line')
+      .attr('x1',cx+6).attr('y1',cy-8)
+      .attr('x2',ax).attr('y2',ay+16)
+      .attr('stroke','#f43f5e').attr('stroke-width',1.1)
+      .attr('stroke-dasharray','3,2');
+    svg.append('rect')
+      .attr('x',ax).attr('y',ay-22)
+      .attr('width',214).attr('height',52)
+      .attr('rx',5)
+      .attr('fill',isDark?'rgba(24,10,14,0.93)':'rgba(255,248,250,0.97)')
+      .attr('stroke','#f43f5e').attr('stroke-width',0.8);
+    svg.append('text').attr('x',ax+8).attr('y',ay-7)
+      .attr('font-size','10px').attr('font-weight','700')
+      .attr('fill','#f43f5e')
+      .text('South Africa: 6 studies');
+    svg.append('text').attr('x',ax+8).attr('y',ay+8)
+      .attr('font-size','9px')
+      .attr('fill',isDark?'rgba(255,160,160,0.85)':'#9f1239')
+      .text('P46 (Makungo & Nkuna, 2023) = Limpopo');
+    svg.append('text').attr('x',ax+8).attr('y',ay+22)
+      .attr('font-size','9px')
+      .attr('fill',isDark?'rgba(255,160,160,0.85)':'#9f1239')
+      .text(', stakeholder prioritisation only');
+  }
+
+  // Multi-country note box
+  svg.append('rect')
+    .attr('x',12).attr('y',12).attr('width',222).attr('height',54)
+    .attr('rx',6)
+    .attr('fill',isDark?'rgba(30,30,28,0.88)':'rgba(255,255,255,0.92)')
+    .attr('stroke',isDark?'rgba(255,255,255,0.14)':'rgba(0,0,0,0.15)')
+    .attr('stroke-width',0.6);
+  [
+    { t:"+ 7 multi-country / global studies", y:28, bold:true },
+    { t:"not pinned to single country:", y:44 },
+    { t:"P22 · P12 · P26 · P27 · P45 · P37 · P55", y:58 },
+  ].forEach(({t,y,bold}) =>
+    svg.append('text').attr('x',20).attr('y',y)
+      .attr('font-size',bold?'10.5px':'9.5px')
+      .attr('font-weight',bold?'600':'400')
+      .attr('fill',isDark?'rgba(255,255,255,0.75)':'#334155')
+      .text(t)
+  );
+});
+</script>
+
+</div>
+</body>
+</html>
